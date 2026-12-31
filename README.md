@@ -77,7 +77,6 @@ flowchart TD
 ├── data/sample/            # Fictional demo PDF
 ├── docs/screenshots/       # UI screenshots
 ├── docs/demo.gif           # Short walkthrough
-├── docs/INTERVIEW_GUIDE.md
 ├── eval/                   # Labelled questions and strategy comparison
 ├── scripts/                # Demo client, PDF and screenshot generators
 ├── tests/                  # Automated tests
