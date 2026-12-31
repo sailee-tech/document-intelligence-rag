@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DocMind RAG</title>
+<style>
+:root{color-scheme:light dark}
+body{font:16px/1.5 system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem}
+section{border:1px solid #8886;border-radius:10px;padding:1rem;margin:1rem 0}
+input[type=text]{width:100%;box-sizing:border-box;padding:.6rem;margin-bottom:.5rem}
+button{padding:.5rem 1rem;cursor:pointer}
+#answer{white-space:pre-wrap}
+</style></head><body>
+<h1>DocMind RAG</h1><p>Ask your PDFs. Every answer shows its source pages.</p>
+<section><input type="file" id="file" accept=".pdf"> <button id="up">Upload</button><p id="docs"></p></section>
+<section><input type="text" id="q" placeholder="How many days of annual leave do employees get?"><button id="ask">Ask</button></section>
+<section><p id="answer">The answer appears here.</p><div id="sources"></div></section>
+<script>
+const $ = id => document.getElementById(id);
+async function call(url, opts){
+  const r = await fetch(url, opts), data = await r.json();
+  if(!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Invalid request");
+  return data;
+}
+async function refresh(){
+  const d = await call("/documents");
+  $("docs").textContent = d.documents.length ? "Indexed: " + d.documents.join(", ") : "No documents yet.";
+}
+$("up").onclick = async () => {
+  const f = $("file").files[0]; if(!f) return;
+  const body = new FormData(); body.append("file", f);
+  $("docs").textContent = "Indexing...";
+  try{ await call("/documents", {method:"POST", body}); await refresh(); }
+  catch(e){ $("docs").textContent = e.message; }
+};
+$("ask").onclick = async () => {
+  $("answer").textContent = "Thinking..."; $("sources").replaceChildren();
+  try{
+    const d = await call("/ask", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({question: $("q").value})});
+    $("answer").textContent = d.answer;
+    for(const s of d.sources){
+      const el = document.createElement("details"), sum = document.createElement("summary"), p = document.createElement("p");
+      sum.textContent = `[${s.id}] ${s.file}, page ${s.page} (relevance ${s.score})`;
+      p.textContent = s.text; el.append(sum, p); $("sources").append(el);
+    }
+  }catch(e){ $("answer").textContent = e.message; }
+};
+$("q").onkeydown = e => { if(e.key === "Enter") $("ask").click(); };
+refresh();
+</script></body></html>
